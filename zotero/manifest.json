@@ -1,15 +1,20 @@
 {
   "manifest_version": 2,
-  "name": "PDF 全文翻译（DSH）",
-  "version": "1.3.1",
-  "description": "并行翻译多篇英文 PDF。DSH 处理文字，PDF2zh 在本机排版，每份中文译文归档到对应条目。",
-  "author": "Paper Translate",
+  "name": "译页 | Zotero DSH Translate",
+  "version": "1.3.2",
+  "description": "将英文 PDF 译成中文并归档到原条目. 需 Windows x64, 配套本地排版服务和 DeepSeek Harness 桌面插件.",
+  "author": "Recatcher27",
   "applications": {
     "zotero": {
       "id": "paper-dsh@local.zotero",
-      "update_url": "https://localhost.invalid/paper-dsh/update.json",
+      "update_url": "https://github.com/Recatcher27/zotero-dsh-translate/releases/latest/download/updates.json",
       "strict_min_version": "10.0",
-      "strict_max_version": "10.999.999"
+      "strict_max_version": "10.0.*"
     }
+  },
+  "homepage_url": "https://github.com/Recatcher27/zotero-dsh-translate",
+  "icons": {
+    "48": "mark.svg",
+    "96": "mark.svg"
   }
 }

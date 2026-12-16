@@ -23,6 +23,7 @@ from tools import deploy_dsh as dsh
 ROOT = Path(__file__).resolve().parent
 OWNER = 'paper-dsh@local.zotero'
 MARKER = 'installation.json'
+SERVICE_ONLY = 'service-only'
 
 
 def say(message):
@@ -124,18 +125,29 @@ def previous_install(app):
         return {}
     check((app/MARKER).is_file(), '安装位置已有其他文件，未覆盖。' + str(app))
     info = read_json(app/MARKER)
-    check(info.get('owner') == OWNER and info.get('xpi') and info.get('zotero') and info.get('dsh'),
+    # Full releases through 1.3.1 did not include a mode field.
+    mode = info.get('mode', 'full')
+    if mode == SERVICE_ONLY:
+        valid = info.get('version') and not any(k in info for k in ('xpi', 'zotero', 'dsh'))
+    else:
+        valid = mode == 'full' and all(info.get(k) for k in ('xpi', 'zotero', 'dsh'))
+    check(info.get('owner') == OWNER and valid,
           '无法确认已有安装的来源，未更改任何文件。')
     return info
 
 
-def stage_files(stage):
+def stage_files(stage, *, service_only=False):
     """Publish only after every copy completed, keeping ACLs local to the destination."""
     stage.mkdir()
     files = []
     for folder, dirs, names in os.walk(ROOT, onerror=raise_walk_error):
         folder = Path(folder)
         target = stage/folder.relative_to(ROOT)
+        if service_only and folder == ROOT:
+            # The marketplaces own both clients. Do not stage their plugins
+            # or the Node runtime used exclusively to register the DSH bundle.
+            dirs[:] = [name for name in dirs if name not in ('node', 'dsh', 'zotero')]
+            names = [name for name in names if name != 'PaperTranslateDSH.xpi']
         for name in dirs:
             regular(folder/name)
             (target/name).mkdir()
@@ -153,7 +165,7 @@ def raise_walk_error(exc):
     raise exc
 
 
-def apply_install(base, app, previous, zp, dp, test):
+def apply_install(base, app, previous, zp, dp, test, *, service_only=False):
     meta = validate_release()
     token = regular(base/'token.txt')
     if token.exists():
@@ -164,9 +176,13 @@ def apply_install(base, app, previous, zp, dp, test):
     xpi = None
     try:
         say('正在安装本地排版服务和运行环境，请稍候…')
-        stage_files(stage)
-        write_new(stage/'dsh/local-path.json', str(base))
-        write_new(stage/MARKER, dict(meta, owner=OWNER, zotero=str(zp), dsh=str(dp)))
+        stage_files(stage, service_only=service_only)
+        if service_only:
+            marker = dict(owner=OWNER, version=meta['version'], mode=SERVICE_ONLY)
+        else:
+            write_new(stage/'dsh/local-path.json', str(base))
+            marker = dict(meta, owner=OWNER, mode='full', zotero=str(zp), dsh=str(dp))
+        write_new(stage/MARKER, marker)
         if not test:
             require_closed()
         if previous:
@@ -174,16 +190,18 @@ def apply_install(base, app, previous, zp, dp, test):
             saved = True
         stage.rename(app)
         swapped = True
-        dsh.install_dsh(app, dp, preview=True)
+        if not service_only:
+            dsh.install_dsh(app, dp, preview=True)
         if not token.exists():
             with token.open('x', encoding='ascii') as f:
                 paired = True
                 f.write(secrets.token_hex(32))
-        say('正在配置 Zotero 插件…')
-        xpi = zotero.install(zp, app/'PaperTranslateDSH.xpi', regular(base/'backups'))
-        check(xpi['sha256'] == meta['xpi'], 'Zotero 插件版本校验失败。')
-        say('正在注册 DeepSeek Harness 插件…')
-        dsh.install_dsh(app, dp)
+        if not service_only:
+            say('正在配置 Zotero 插件…')
+            xpi = zotero.install(zp, app/'PaperTranslateDSH.xpi', regular(base/'backups'))
+            check(xpi['sha256'] == meta['xpi'], 'Zotero 插件版本校验失败。')
+            say('正在注册 DeepSeek Harness 插件…')
+            dsh.install_dsh(app, dp)
     except Exception:
         say('安装未完成，正在恢复之前的文件…')
         try:
@@ -202,10 +220,19 @@ def apply_install(base, app, previous, zp, dp, test):
             discard(base, stage)
     if saved:
         discard(base, old)
-    say('双端安装完成。请先启动 DSH，再打开 Zotero 的「工具 → PDF 全文翻译（DSH）」，刷新模型并保存设置。')
+    if service_only:
+        say('本地排版服务安装完成. 请在 Zotero 和 DSH 中分别安装并启用译页插件.')
+    else:
+        say('双端安装完成。请先启动 DSH，再打开 Zotero 的「工具 → PDF 全文翻译（DSH）」，刷新模型并保存设置。')
 
 
 def apply_uninstall(base, app, previous, zp, dp):
+    old = base/('.old-' + uuid.uuid4().hex)
+    if previous.get('mode') == SERVICE_ONLY:
+        app.rename(old)
+        discard(base, old)
+        say('本地排版服务已卸载. 保留双端插件, 配对文件和任务数据.')
+        return
     say('正在核对已有插件和配对目录…')
     dsh.uninstall_dsh(app, dp, preview=True)
     xpi = zotero.uninstall(zp, regular(base/'backups'), expected_sha256=previous['xpi'])
@@ -214,7 +241,6 @@ def apply_uninstall(base, app, previous, zp, dp):
     except Exception:
         zotero.rollback(xpi)
         raise
-    old = base/('.old-' + uuid.uuid4().hex)
     try:
         app.rename(old)
     except Exception:
@@ -227,7 +253,7 @@ def apply_uninstall(base, app, previous, zp, dp):
     say('双端插件及排版程序已卸载。保留 Zotero 文库、附件、设置、任务记录、配对文件和备份。')
 
 
-def deploy(action, z=None, d=None, *, sandbox=None):
+def deploy(action, z=None, d=None, *, sandbox=None, service_only=False):
     home = Path.home().resolve()
     base = regular(home/'.paper-translate-dsh')
     app = regular(base/'app')
@@ -241,11 +267,21 @@ def deploy(action, z=None, d=None, *, sandbox=None):
         previous = previous_install(app)
         if action == 'uninstall':
             check(previous, '未检测到此安装包部署的版本。')
-        zp, dp = profile_paths(z, d, previous, base)
-        if sandbox:
-            check(zp.is_relative_to(home) and dp.is_relative_to(home), '测试配置不在隔离目录内。')
+        if previous:
+            installed_service = previous.get('mode') == SERVICE_ONLY
+            check(not service_only or installed_service,
+                  '已安装双端版. 如需改用仅本地服务模式, 请先卸载双端版.')
+            # Updates and removals retain the original ownership boundary.
+            service_only = installed_service
+        if service_only:
+            say('安装模式  仅本地服务')
+            zp = dp = None
+        else:
+            zp, dp = profile_paths(z, d, previous, base)
+            if sandbox:
+                check(zp.is_relative_to(home) and dp.is_relative_to(home), '测试配置不在隔离目录内。')
         if action == 'install':
-            apply_install(base, app, previous, zp, dp, sandbox is not None)
+            apply_install(base, app, previous, zp, dp, sandbox is not None, service_only=service_only)
         else:
             apply_uninstall(base, app, previous, zp, dp)
 
@@ -294,6 +330,19 @@ def self_test():
         assert read_json(dp/'package.json') == manifest and (zp/'prefs.js').read_text() == '// test'
         assert (base/'jobs/test.txt').read_text() == 'preserve'
         say('PASS Windows install, update, offline PDF translation, DSH pairing and uninstall')
+        say('Checking separate service with marketplace-managed plugins')
+        xpi.write_bytes((ROOT/'PaperTranslateDSH.xpi').read_bytes())
+        link.mkdir()
+        (link/'package.json').write_bytes((ROOT/'dsh/package.json').read_bytes())
+        deploy('install', sandbox=home, service_only=True)
+        assert (app/'service.py').is_file() and (app/'python/pythonw.exe').is_file()
+        assert not (app/'node').exists() and not (app/'dsh').exists() and not (app/'PaperTranslateDSH.xpi').exists()
+        assert (base/'token.txt').read_bytes() == token
+        deploy('uninstall', sandbox=home)
+        assert xpi.read_bytes() == (ROOT/'PaperTranslateDSH.xpi').read_bytes()
+        assert (link/'package.json').read_bytes() == (ROOT/'dsh/package.json').read_bytes()
+        assert read_json(dp/'package.json') == manifest and not app.exists()
+        say('PASS service-only installation and removal preserved both marketplace plugins')
 
 
 if __name__ == '__main__':
@@ -301,12 +350,14 @@ if __name__ == '__main__':
     parser.add_argument('action', choices=('install','uninstall','self-test'))
     parser.add_argument('--zotero')
     parser.add_argument('--dsh')
+    parser.add_argument('--service-only', action='store_true',
+                        help='Install the local service without managing client plugins')
     args = parser.parse_args()
     if args.action == 'self-test':
         self_test()
     else:
         try:
-            deploy(args.action, args.zotero, args.dsh)
+            deploy(args.action, args.zotero, args.dsh, service_only=args.service_only)
         except Exception as error:
             say('操作未完成。' + str(error))
             sys.exit(1)

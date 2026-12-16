@@ -21,6 +21,22 @@
 
 看不到菜单时, 在安装程序中点击 "定位 XPI", 把选中的文件拖入 Zotero 的 "工具 > 插件" 窗口并确认启用. 如果提示缺失运行库, 先安装[微软官方 Visual C++ x64 运行库](https://aka.ms/vc14/vc_redist.x64.exe).
 
+## 通过插件市场安装
+
+已用完整 EXE 安装的用户, 继续用 EXE 更新即可. 想让两个客户端各自管理插件时, 可从 v1.3.2 起按下表安装. 三部分缺一不可.
+
+| 组件 | 安装方法 |
+| --- | --- |
+| Zotero 10 | 在插件市场搜索 "译页". 如暂未收录, 从 [Releases](https://github.com/Recatcher27/zotero-dsh-translate/releases/latest) 下载 .xpi, 拖入 "工具 > 插件". |
+| DeepSeek Harness 桌面版 | 在 "插件 > 实验性插件" 启用自定义插件索引, 然后在 "发现 > 添加索引源" 粘贴下面的地址. 核对仓库和 dsh 子目录, 安装并启用译页. |
+| 本地排版服务 | 完全退出两个客户端, 在 Windows 安装包中勾选 "仅安装本地排版服务" 再安装. 此模式保留两个市场管理的插件. |
+
+~~~text
+https://raw.githubusercontent.com/Recatcher27/zotero-dsh-translate/main/dsh-index.json
+~~~
+
+首次启动时请先打开 DSH. 在 Zotero 刷新模型, 保存设置, 再选择一份英文 PDF 测试. 如果打算从完整安装切换为市场管理, 请先用原安装器卸载旧版, 再按上表操作. 更新会沿用已有的安装模式.
+
 ## 翻译和归档
 
 | 需要做什么 | 怎么设置 |

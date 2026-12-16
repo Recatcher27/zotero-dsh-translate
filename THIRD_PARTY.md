@@ -14,4 +14,4 @@ The reference and table policies in [engine/vendor](engine/vendor) come from the
 - [Layout assets](notices/README.md) include fonts, Adobe character maps, the DocLayout-YOLO ONNX model, and tokenizer data. See [notices](notices) for their terms, sources and checksums.
 - The system Visual C++ x64 runtime is a separate prerequisite. The public build does not copy files out of Windows System32.
 
-The source for this application and its installer is available in the [tagged repository](https://github.com/Recatcher27/zotero-dsh-translate/tree/v1.3.1). For build and test instructions see [BUILD.md](BUILD.md).
+The source for this application and its installer is available in the [tagged repository](https://github.com/Recatcher27/zotero-dsh-translate/tree/v1.3.2). For build and test instructions see [BUILD.md](BUILD.md).

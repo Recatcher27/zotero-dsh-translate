@@ -18,8 +18,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("译页 | Zotero DSH Translate")]
 [assembly: AssemblyProduct("PaperTranslateDSH")]
-[assembly: AssemblyVersion("1.3.1.0")]
-[assembly: AssemblyFileVersion("1.3.1.0")]
+[assembly: AssemblyVersion("1.3.2.0")]
+[assembly: AssemblyFileVersion("1.3.2.0")]
 
 namespace PaperTranslateDSH
 {
@@ -400,12 +400,13 @@ namespace PaperTranslateDSH
     sealed class MainWindow : SetupForm
     {
         readonly Label profile, status, info;
+        readonly CheckBox onlyService;
         readonly ProgressBar progress;
         readonly Button install, uninstall, advanced, close, logs, locate;
         string zotero="", dsh="", details="";
         bool busy;
 
-        public MainWindow() : base("译页 | Zotero DSH Translate",640,506)
+        public MainWindow() : base("译页 | Zotero DSH Translate",640,554)
         {
             StartPosition=FormStartPosition.CenterScreen;
             ShowInTaskbar=true;
@@ -415,7 +416,7 @@ namespace PaperTranslateDSH
             var header=Place(this,new Panel {BackColor=Teal},0,0,640,100);
             Line(header,"译页  |  PDF 全文翻译",28,12,402,46,Color.White,19,true);
             Line(header,"Zotero   x   DeepSeek Harness",30,56,420,28,Color.White,10.5f);
-            Line(header,"1.3.1   /   Windows x64",409,35,201,30,Color.White).TextAlign=ContentAlignment.MiddleRight;
+            Line(header,"1.3.2   /   Windows x64",409,35,201,30,Color.White).TextAlign=ContentAlignment.MiddleRight;
             Line(this,"安装前准备",28,114,585,32,Dark,12,true);
             Line(this,"1.  请先安装 Zotero 10 和 DeepSeek Harness 桌面版, 分别启动一次.",30,150,586,30,Muted);
             Line(this,"2.  保存工作并退出两个应用, 包括系统托盘中的 DeepSeek Harness.",30,181,586,30,Muted);
@@ -431,27 +432,42 @@ namespace PaperTranslateDSH
                         "当前用户   -   已指定 "+(zotero=="" ? "DSH" : dsh=="" ? "Zotero" : "双端")+" 配置目录";
                 }
             };
-            var band=Place(this,new Panel {BackColor=Pale},30,283,580,130);
+            var band=Place(this,new Panel {BackColor=Pale},30,331,580,130);
             status=Line(band,"准备就绪",18,9,544,32,Teal,11,true);
             info=Line(band,"安装双端插件和本地排版组件. 如果电脑缺少 Microsoft Visual C++ x64 运行库, 请先从微软官网安装.",18,40,544,60,Dark);
             info.TextAlign=ContentAlignment.TopLeft;
             progress=Place(band,new ProgressBar {Visible=false,MarqueeAnimationSpeed=25},20,106,540,9);
-            uninstall=ActionButton(this,"卸载",30,440,86);
+            onlyService=Place(this,new CheckBox {
+                Text="仅安装本地排版服务 (通过插件市场安装两端插件时勾选)",
+                AutoSize=false, UseVisualStyleBackColor=true, ForeColor=Dark
+            },30,276,580,40);
+            onlyService.CheckedChanged+=(s,e)=>{
+                advanced.Enabled=!onlyService.Checked;
+                profile.Visible=!onlyService.Checked;
+                if (onlyService.Checked) {
+                    status.Text="仅安装本地排版服务";
+                    info.Text="保留由市场管理的 Zotero 和 DSH 插件. 两端插件需分别安装, 本程序仅部署 PDF 排版组件和配对文件.";
+                } else {
+                    status.Text="准备就绪";
+                    info.Text="首次安装默认部署双端插件和排版服务. 更新始终沿用原安装模式.";
+                }
+            };
+            uninstall=ActionButton(this,"卸载",30,488,86);
             uninstall.Click+=(s,e)=>{
-                if (MessageBox.Show(this,"确定卸载当前用户的 Zotero 和 DSH 翻译插件及本地排版组件吗？",
+                if (MessageBox.Show(this,"确认卸载本安装程序管理的组件? 市场安装的插件会保留.",
                     "确认卸载",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)
                     ==DialogResult.Yes) Start(true);
             };
-            logs=ActionButton(this,"查看日志",129,440,108);
+            logs=ActionButton(this,"查看日志",129,488,108);
             logs.Visible=false;
             logs.Click+=(s,e)=>ShowLog("操作日志");
-            locate=ActionButton(this,"定位 XPI",250,440,90);
+            locate=ActionButton(this,"定位 XPI",250,488,90);
             locate.Visible=false;
             locate.Click+=(s,e)=>LocateXpi();
-            close=ActionButton(this,"关闭",353,440,98);
+            close=ActionButton(this,"关闭",353,488,98);
             close.Click+=(s,e)=>Close();
             CancelButton=close;
-            install=ActionButton(this,"安装 / 更新",464,440,146,true);
+            install=ActionButton(this,"安装 / 更新",464,488,146,true);
             install.Click+=(s,e)=>Start(false);
             AcceptButton=install;
             FormClosing+=(s,e)=>{ if (busy && e.CloseReason==CloseReason.UserClosing) e.Cancel=true; };
@@ -498,7 +514,7 @@ namespace PaperTranslateDSH
         {
             if (busy) return;
             busy=true;
-            install.Enabled=uninstall.Enabled=advanced.Enabled=close.Enabled=false;
+            install.Enabled=uninstall.Enabled=advanced.Enabled=close.Enabled=onlyService.Enabled=false;
             locate.Visible=logs.Visible=false;
             status.ForeColor=Teal;
             status.Text=removing ? "正在卸载" : "正在安装";
@@ -507,19 +523,25 @@ namespace PaperTranslateDSH
             progress.Style=ProgressBarStyle.Marquee;
             progress.Visible=true;
             var operation=new Installer(TextWriter.Null, UpdateProgress);
-            int code=await Task.Run(()=>operation.Run(removing ? "uninstall" : "install",zotero,dsh));
+            bool standalone=!removing && onlyService.Checked;
+            string command=removing ? "uninstall" : standalone ? "install --service-only" : "install";
+            int code=await Task.Run(()=>operation.Run(command, standalone ? "" : zotero, standalone ? "" : dsh));
             busy=false;
             progress.Visible=false;
-            install.Enabled=uninstall.Enabled=advanced.Enabled=close.Enabled=true;
+            install.Enabled=uninstall.Enabled=close.Enabled=onlyService.Enabled=true;
+            advanced.Enabled=!onlyService.Checked;
             details=operation.Details;
             if (operation.Warning!=null) details+=Environment.NewLine+operation.Warning;
             logs.Visible=details!="";
             if (code==0)
             {
-                locate.Visible=!removing;
+                bool serviceMode=details.Contains("安装模式  仅本地服务");
+                locate.Visible=!removing && !serviceMode;
                 info.Height=info.Parent.Height-info.Top-info.Top/4;
                 status.Text=removing ? "卸载完成" : "安装完成";
-                info.Text=removing ? "现在可以重新启动 Zotero 和 DeepSeek Harness." :
+                info.Text=serviceMode ? (removing ? "本地排版服务已卸载, 已保留市场安装的两端插件." :
+                    "排版服务已就绪. 请在 DSH 和 Zotero 中分别安装或启用译页, 再从 Zotero 刷新模型并保存设置.") :
+                    removing ? "现在可以重新启动 Zotero 和 DeepSeek Harness." :
                     "先启动 DSH, 再到 Zotero[工具 > PDF 全文翻译 (DSH)]选择模型并保存.若无菜单, 点击[定位 XPI], 将选中的文件拖入 Zotero 的插件管理器并确认安装.";
                 AcceptButton=close;
                 close.Focus();

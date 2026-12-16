@@ -8,6 +8,7 @@ import json
 import os
 import shutil
 import subprocess
+import tarfile
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
@@ -22,7 +23,7 @@ OUT = ROOT / 'output' / ('双端部署-' + VERSION)
 EXE = OUT / f'Zotero-DSH-Translate-{VERSION}-Windows-x64.exe'
 SOURCES = '''LICENSE service.py backend/*.py engine/__init__.py engine/portraits.py
 engine/requirements.lock engine/vendor/*.py engine/vendor/LICENSE
-dsh/index.js dsh/bridge.js dsh/cordis.patch.yml dsh/package.json dsh/README.md
+dsh/LICENSE dsh/mark.svg dsh/locale/*.json dsh/index.js dsh/bridge.js dsh/cordis.patch.yml dsh/package.json dsh/README.md
 dsh/test/bridge.test.mjs tools/deploy_zotero.py tools/deploy_dsh.py tools/dsh-profile.mjs
 tests/parallel_smoke.py docs/panel.png notices/* THIRD_PARTY.md README.md BUILD.md'''.split()
 ZOTERO = 'bootstrap.js manifest.json mark.svg panel.css panel.xhtml preferences.xhtml ui.js zotero.js'.split()
@@ -90,6 +91,35 @@ def icon():
         Image.open(io.BytesIO(im.tobytes('png'))).save(BUILD/'app.ico', sizes=[(n,n) for n in (16,24,32,48,64,128,256)])
 
 
+def market_packages(xpi):
+    """Package exactly the client files, without workstation-specific paths."""
+    package = json.loads((ROOT/'dsh/package.json').read_text('utf8'))
+    assert package['version'] == VERSION and not package.get('private')
+    assert Path(package['dsh']['bundle']['patch']).as_posix() in package['files']
+    tgz = OUT / f'{package["name"]}-{VERSION}.tgz'
+    with tarfile.open(tgz, 'w:gz') as archive:
+        for filename in ['package.json', *package['files']]:
+            src = ROOT/'dsh'/filename
+            assert src.resolve().is_relative_to((ROOT/'dsh').resolve()) and src.is_file()
+            assert filename != 'local-path.json'
+            record = tarfile.TarInfo('package/' + filename)
+            record.size = src.stat().st_size
+            with src.open('rb') as stream:
+                archive.addfile(record, stream)
+    standalone = OUT/f'Zotero-DSH-Translate-{VERSION}.xpi'
+    shutil.copyfile(xpi, standalone)
+    spec = json.loads((ROOT/'zotero/manifest.json').read_text('utf8'))['applications']['zotero']
+    update = {
+        'version': VERSION,
+        'update_link': f'https://github.com/Recatcher27/zotero-dsh-translate/releases/download/v{VERSION}/{standalone.name}',
+        'update_hash': 'sha256:' + digest(standalone),
+        'applications': {'zotero': {k:spec[k] for k in ('strict_min_version','strict_max_version')}},
+    }
+    updates = OUT/'updates.json'
+    updates.write_text(json.dumps({'addons':{spec['id']:{'updates':[update]}}},indent=2)+'\n', 'utf8')
+    return standalone, tgz, updates
+
+
 def build():
     OUT.mkdir(parents=True, exist_ok=True)
     icon()
@@ -136,7 +166,9 @@ def build():
                     '/resource:' + str(payload) + ',paperdata', '/resource:' + str(check) + ',paperhash',
                     '/out:' + str(EXE), str(ROOT/'tools/Setup.cs')], cwd=ROOT, check=True)
     checksum = digest(EXE)
-    (OUT/'SHA256.txt').write_text(checksum + '  ' + EXE.name + '\n', 'ascii')
+    packages = market_packages(xpi)
+    (OUT/'SHA256.txt').write_text(checksum + '  ' + EXE.name + '\n' +
+        ''.join(digest(p) + '  ' + p.name + '\n' for p in packages), 'ascii')
     print(EXE, EXE.stat().st_size, checksum)
 
 

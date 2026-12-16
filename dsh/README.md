@@ -1,8 +1,14 @@
-# Zotero 论文翻译 - DSH 端
+# 译页 | Zotero DSH Translate
+
+这是译页的 DeepSeek Harness 桌面插件. 它把 DSH 中可用的模型提供给 Zotero 的翻译队列. PDF 解析, 排版和附件归档在本地完成. 需要 Windows x64, Zotero 10, 配套 XPI 和本地排版服务.
+
+## 市场安装
+
+如果已通过 [Windows 完整安装包](https://github.com/Recatcher27/zotero-dsh-translate/releases/latest) 部署双端, 无需再安装此包. 通过 DSH 市场安装本插件后, 请另装 Zotero 端的 .xpi, 然后退出两个客户端, 在 v1.3.2 或更新版 EXE 中选择 "仅安装本地排版服务". 按[项目首页的步骤](https://github.com/Recatcher27/zotero-dsh-translate#readme)选择模型并保存.
 
 本插件只在本机监听 `127.0.0.1:19382`. 它使用 DSH 已注册的模型, 接受由 PDF2zh 整理好的翻译文本, 返回最终可见文字和可用的 Token 用量. 没有独立的账号, 密钥或模型清单. 翻译请求会发送给你选定的模型提供方, 具体计费, 数据处理与账号池行为由提供方和对应的 DSH 适配器决定.
 
-## 安装与移除
+## 从源码注册和移除本地开发版
 
 请先确保 DSH 桌面版已经初始化并装有可用模型. 配套程序负责在 `%USERPROFILE%\.paper-translate-dsh\token.txt` 生成本机配对密钥. 请勿共享该文件.
 

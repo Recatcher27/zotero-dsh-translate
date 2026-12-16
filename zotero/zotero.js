@@ -167,8 +167,8 @@ var PaperDSH = (() => {
     await pauseMS(1600);
   }
   async function request(route, body, allowLaunch = true) {
-    const token = (await IOUtils.readUTF8(dir("token.txt"))).trim();
-    if (!token) throw new Error("翻译组件未配对，请检查安装");
+    const token = await IOUtils.readUTF8(dir("token.txt")).then(s=>s.trim(), ()=>"");
+    if (!token) throw new Error("译页未配对. 请先运行 GitHub 发布页的 Windows 安装包. 如已从两个市场安装插件, 勾选仅安装本地排版服务.");
     let response;
     try {
       response = await Zotero.HTTP.request(body ? "POST" : "GET", "http://127.0.0.1:" + port + route, {

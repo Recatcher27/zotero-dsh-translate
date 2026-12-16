@@ -332,7 +332,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(data,dict): raise Problem('请求格式异常')
             match=re.fullmatch(r'/jobs/([a-zA-Z0-9_-]{1,100})(?:/(pause|resume|cancel|retry|cleanup))?',endpoint)
             if self.command=='GET':
-                if endpoint=='/health': result={'ok':True,'version':'1.3.1','concurrency':s.jobs.limit}
+                if endpoint=='/health': result={'ok':True,'version':'1.3.2','concurrency':s.jobs.limit}
                 elif endpoint=='/models': result=s.jobs.api.models()
                 elif match and not match[2]: result=s.jobs.snapshot(match[1])
                 else: raise Missing()

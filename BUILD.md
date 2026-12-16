@@ -1,4 +1,4 @@
-# 从源码构建 zotero-dsh-translate 1.3.1
+# 从源码构建 zotero-dsh-translate 1.3.2
 
 适用于 Windows 10/11 x64. 在干净的仓库根目录打开 PowerShell 7.4 或更新版本, 按顺序在同一个窗口执行. 首次准备依赖和资源需要联网. 构建及默认测试无需登录 DSH, 也不调用付费模型.
 
@@ -76,7 +76,7 @@ if ((Get-FileHash -LiteralPath $license -Algorithm SHA256).Hash -ne '148eacf7863
 
 完整构建会准备 Python 和 Node.js 运行环境, 校验并打包排版资源, 生成 XPI, 最后编译 Windows 安装程序. 请保留仓库中的 LICENSE, engine/vendor/LICENSE, notices 目录和 [第三方组件说明](THIRD_PARTY.md). 只改应用源码时可以用 build 替换 all, 复用已有的 tmp\deploy-build\runtime.zip. 更换依赖或运行环境后, 请在全新的源码目录完整构建, 避免复用旧文件.
 
-安装包, 安装说明及 SHA256.txt 位于 output\双端部署-1.3.1. output\PaperTranslateDSH.xpi 仅含 Zotero 端插件.
+安装包, 两端独立插件, 更新清单, 安装说明及 SHA256.txt 位于 output\双端部署-1.3.2. output\PaperTranslateDSH.xpi 仅含 Zotero 端插件.
 
 ## 5. 测试
 
@@ -109,8 +109,8 @@ npm.cmd install --no-save --package-lock=false playwright
 下面的命令会比对安装包摘要, 然后在隔离目录中测试首次安装, 更新, 模拟翻译和卸载. 日志文件必须是新路径. 请等进程退出并检查退出码.
 
 ~~~powershell
-$out = (Resolve-Path '.\output\双端部署-1.3.1').Path
-$exe = Join-Path $out 'Zotero-DSH-Translate-1.3.1-Windows-x64.exe'
+$out = (Resolve-Path '.\output\双端部署-1.3.2').Path
+$exe = Join-Path $out 'Zotero-DSH-Translate-1.3.2-Windows-x64.exe'
 $expected = ((Get-Content -LiteralPath (Join-Path $out 'SHA256.txt') -Raw) -split '\s+')[0]
 if ((Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -ne $expected) {
     throw 'Installer SHA-256 mismatch'
@@ -123,4 +123,4 @@ if ($process.ExitCode -ne 0) {
 }
 ~~~
 
-发布前请排除测试日志, 临时目录, 配对文件和本机配置. 只将校验通过的安装包, 配套 SHA256.txt 和安装说明附到对应版本.
+发布前请排除测试日志, 临时目录, 配对文件和本机配置. 发布同目录的 EXE, XPI, DSH tgz, updates.json, SHA256.txt 和安装说明. 保持 XPI 的文件名与 updates.json 一致. DSH 索引 dsh-index.json 的来源必须固定到已经包含该版本 dsh 目录的完整 Git 提交.
