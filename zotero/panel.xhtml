@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>PDF 全文翻译（DSH）</title>
+  <link rel="stylesheet" type="text/css" href="panel.css" />
+</head>
+<body>
+  <header>
+    <img src="mark.svg" width="38" height="38" alt="" />
+    <div class="brand">
+      <h1>PDF 全文翻译</h1>
+      <div>PDF2zh × DeepSeek Harness</div>
+    </div>
+    <span id="connection" role="status">正在连接 DSH</span>
+    <button id="refresh" title="重新读取 DSH 模型列表">刷新模型</button>
+  </header>
+  <section class="setup" aria-label="翻译设置">
+    <div class="settings-head">
+      <h2>翻译设置</h2>
+      <button id="save" class="primary" disabled="disabled">保存设置</button>
+    </div>
+    <div id="temporary" hidden="hidden">
+      <span id="selection"></span>
+      <button id="back">返回默认设置</button>
+    </div>
+    <div class="selectors">
+      <label for="providerButton">模型提供方<select id="provider" hidden="hidden"></select></label>
+      <label for="modelButton">翻译模型<select id="model" hidden="hidden"></select></label>
+      <label for="effortButton">推理强度<select id="effort" hidden="hidden"></select></label>
+      <label for="concurrencyButton" id="concurrencyLabel">最多同时翻译
+        <select id="concurrency" hidden="hidden" title="内存不足或模型限流时，队列会自动减少同时翻译的篇数。">
+          <option value="1">1 篇（串行）</option>
+          <option value="2" selected="selected">2 篇（默认）</option>
+          <option value="3">3 篇</option>
+          <option value="4">4 篇</option>
+          <option value="5">5 篇</option>
+        </select>
+      </label>
+    </div>
+    <div id="problem" role="status" hidden="hidden"></div>
+    <div class="actions">
+      <label id="autoLabel"><input type="checkbox" id="auto" />自动翻译新增英文 PDF</label>
+      <label id="notifyLabel"><input type="checkbox" id="notify" />全部完成后通知</label>
+      <span id="tempHint" hidden="hidden">仅对本次任务生效</span>
+    </div>
+    <p id="privacy">正文将通过 DSH 发送给所选模型，按该模型的规则计费。中文 PDF 会保存到原条目下。</p>
+    <div id="feedback" role="status" hidden="hidden"></div>
+  </section>
+  <div id="choices" role="listbox" hidden="hidden"></div>
+  <section class="queue" aria-label="翻译任务">
+    <div class="toolbar">
+      <h2>翻译任务</h2>
+      <span id="count" role="status"></span>
+      <div class="toolbar-buttons">
+        <button id="retry" hidden="hidden">重试失败项</button>
+        <button id="recheckMetadata" hidden="hidden" aria-haspopup="dialog" aria-controls="metadataDialog">补译漏项</button>
+        <button id="clearHistory" disabled="disabled" aria-haspopup="dialog" aria-controls="historyDialog"
+                title="清理已归档、已取消或已跳过的记录">清理记录</button>
+        <button id="pause">暂停队列</button>
+      </div>
+    </div>
+    <div id="historyStatus" role="status"></div>
+    <div id="jobs" role="list"></div>
+    <div id="empty">
+      <img src="mark.svg" width="52" height="52" alt="" />
+      <h3>暂无翻译任务</h3>
+      <p>在文献库右键点击条目或 PDF，选择「PDF 全文翻译（DSH）」。</p>
+    </div>
+  </section>
+  <div id="historyOverlay" hidden="hidden">
+    <div id="metadataDialog" role="dialog" aria-modal="true" aria-labelledby="metadataTitle"
+         aria-describedby="metadataHint metadataBilling" hidden="hidden">
+      <h2 id="metadataTitle">重新检查元数据</h2>
+      <p id="metadataHint"></p>
+      <p id="metadataBilling">符合条件的英文 PDF 将按原任务设置自动翻译，可能消耗模型额度。仍缺少父条目或标题的任务会继续等待，识别后自动翻译。</p>
+      <div class="history-actions">
+        <button id="cancelMetadata">取消</button>
+        <button id="confirmMetadata" class="primary">确认补译</button>
+      </div>
+    </div>
+    <div id="historyDialog" role="dialog" aria-modal="true" aria-labelledby="historyTitle" aria-describedby="historyHint historyKeep" hidden="hidden">
+      <h2 id="historyTitle">清理翻译记录</h2>
+      <p id="historyHint">仅从任务列表移除记录，保留 Zotero 条目、原文和译文 PDF。</p>
+      <div class="history-options">
+        <label><input type="checkbox" id="clearDone" />已归档<span id="clearDoneCount"></span></label>
+        <label><input type="checkbox" id="clearCancelled" />已取消<span id="clearCancelledCount"></span></label>
+        <label><input type="checkbox" id="clearSkipped" />已跳过<span id="clearSkippedCount"></span></label>
+      </div>
+      <p id="historyKeep">失败、已暂停及其他未完成的任务会保留。</p>
+      <div class="history-actions">
+        <button id="cancelClear">取消</button>
+        <button id="confirmClear" class="primary" disabled="disabled">清理 0 项</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

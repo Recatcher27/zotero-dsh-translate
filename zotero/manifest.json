@@ -1,0 +1,15 @@
+{
+  "manifest_version": 2,
+  "name": "PDF 全文翻译（DSH）",
+  "version": "1.3.1",
+  "description": "并行翻译多篇英文 PDF。DSH 处理文字，PDF2zh 在本机排版，每份中文译文归档到对应条目。",
+  "author": "Paper Translate",
+  "applications": {
+    "zotero": {
+      "id": "paper-dsh@local.zotero",
+      "update_url": "https://localhost.invalid/paper-dsh/update.json",
+      "strict_min_version": "10.0",
+      "strict_max_version": "10.999.999"
+    }
+  }
+}

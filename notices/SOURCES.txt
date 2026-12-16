@@ -1,0 +1,36 @@
+Original sources for the license texts in this directory
+
+Adobe-CMaps.txt
+https://raw.githubusercontent.com/adobe-type-tools/cmap-resources/f5cf3bca7fdfeaceb77aa82847e974f2306c20b4/LICENSE.md
+
+Apache-2.0.txt
+https://www.apache.org/licenses/LICENSE-2.0.txt
+
+GoNoto-LICENSE.txt
+https://raw.githubusercontent.com/satbyy/go-noto-universal/master/UNLICENSE.txt
+
+KleeOne-OFL.txt
+https://raw.githubusercontent.com/fontworks-fonts/Klee/master/OFL.txt
+
+LXGW-WenKaiGB-OFL.txt
+https://raw.githubusercontent.com/lxgw/LxgwWenKaiGB/v1.520/OFL.txt
+
+LXGW-WenKaiTC-OFL.txt
+https://raw.githubusercontent.com/lxgw/LxgwWenKaiTC/v1.520/OFL.txt
+
+MaruBuri-OFL.txt
+https://help.naver.com/service/30016/contents/18088?osType=PC&lang=ko
+
+Noto-OFL.txt
+https://raw.githubusercontent.com/notofonts/latin-greek-cyrillic/main/OFL.txt
+
+Source-Han-TrueType-OFL.txt
+https://raw.githubusercontent.com/Pal3love/Source-Han-TrueType/main/LICENSE.txt
+
+tiktoken-MIT.txt
+https://raw.githubusercontent.com/openai/tiktoken/main/LICENSE
+
+NAVER publishes the full license in Korean and English. The text here was
+extracted from the official help page and paragraph breaks restored.
+The font copyright lines were read from the name tables of the actual TTF files.
+ASSETS.sha3-256 records the resource paths relative to layout-assets/.

@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.png binary
+*.xpi binary
+*.exe binary
+notices/*.txt -text
