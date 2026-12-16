@@ -1,0 +1,42 @@
+{
+  "format": 1,
+  "title": {
+    "en": "Yiye | Zotero DSH Translate",
+    "zh": "译页 | Zotero DSH Translate"
+  },
+  "plugins": [
+    {
+      "name": "dsh-paper-translate",
+      "author": "Recatcher27",
+      "homepage": "https://github.com/Recatcher27/zotero-dsh-translate",
+      "repository": {
+        "url": "https://github.com/Recatcher27/zotero-dsh-translate",
+        "directory": "dsh"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCIgdmlld0JveD0iMCAwIDQ4IDQ4Ij4KIDxyZWN0IGZpbGw9IiMxNzVENjQiIHg9IjEiIHk9IjEiIHdpZHRoPSI0NiIgaGVpZ2h0PSI0NiIgcng9IjEyIi8+CiA8ZyBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMi4yNSI+CiAgPHBhdGggc3Ryb2tlPSIjOUFFNkNBIiBkPSJNOSAxNWgxN20tOC01djVtNSAwYy0xLjYgNi43LTUgMTAuMy0xMiAxM20zLTljMS43IDMuOCA0LjQgNiA4IDcuNyIvPgogIDxwYXRoIHN0cm9rZT0iI2ZmZiIgZD0iTTIzIDM3bDctMTggNyAxOG0tMTEuNC02aDguNiIvPgogPC9nPgo8L3N2Zz4K",
+      "title": {
+        "en": "Yiye | Zotero DSH Translate",
+        "zh": "译页 | Zotero DSH Translate"
+      },
+      "description": {
+        "en": "Translate text from Zotero PDFs through DSH. Requires the Zotero 10 extension and the local Windows x64 layout service.",
+        "zh": "为 Zotero 译页提供 DSH 模型选择和文本翻译. 需 Windows x64, Zotero 10 插件和本地排版服务."
+      },
+      "versions": [
+        {
+          "version": "1.3.2",
+          "publishTimestamp": 1797420544,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/Recatcher27/zotero-dsh-translate",
+            "commit": "e64c97be69dcb449774401e61f16df54f5ddc278",
+            "path": "dsh"
+          },
+          "engines": {
+            "dsh": ">=0.2.1-rc.3"
+          }
+        }
+      ]
+    }
+  ]
+}
